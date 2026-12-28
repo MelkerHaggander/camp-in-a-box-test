@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="sv">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta name="theme-color" content="#12301f">
+		<meta name="robots" content="noindex">
+		<meta name="description" content="Bygg ett läger i skogen. Först till dag 100 vinner.">
+		<title>Testa Camp in a Box</title>
+		<link rel="icon" href="splash.png">
+		<!-- The one page that the owner sends to every tester. `camp.py testers` puts it in front of the web version and beside
+			the Android app, and fills in CampInABox-0.10.0.apk, 68 and 25. The numbers must be those of game/data/contest.json, and the
+			names of the buttons those of game/locale/strings.csv; tools/tests/test_testers.py compares them. -->
+		<style>
+html {
+	background: #12301f;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	max-width: 34rem;
+	margin: 0 auto;
+	padding: 0 max(1rem, env(safe-area-inset-right)) calc(2.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+	color: #3a2a1c;
+	font: 500 1.0625rem/1.5 ui-rounded, "Nunito", system-ui, sans-serif;
+}
+
+#picture {
+	display: block;
+	width: min(100%, 20rem);
+	height: auto;
+	aspect-ratio: 1 / 0.72;
+	margin: 0 auto;
+	object-fit: cover;
+	object-position: center 58%;
+}
+
+section, details {
+	margin: 0 0 1rem;
+	padding: 1.1rem 1.2rem 1.2rem;
+	border: 2px solid #e3cfa6;
+	border-radius: 20px;
+	background: #f8f0de;
+}
+
+h1, h2 {
+	margin: 0 0 0.5rem;
+	font-weight: 850;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+h1 {
+	font-size: min(1.6rem, 6.5vw);
+	text-align: center;
+}
+
+h2 {
+	font-size: 1.3rem;
+}
+
+p, ol, ul {
+	margin: 0.7rem 0 0;
+}
+
+ol, ul {
+	padding-left: 1.4rem;
+}
+
+li {
+	margin: 0.4rem 0;
+}
+
+li::marker {
+	color: #6a5743;
+	font-weight: 800;
+}
+
+#prizes {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.6rem;
+	margin: 0.9rem 0;
+	padding: 0;
+	list-style: none;
+}
+
+#prizes li {
+	margin: 0;
+	padding: 0.6rem 0.2rem;
+	border: 2px solid #e6d7b9;
+	border-radius: 14px;
+	background: #fdf8ee;
+	font-size: 1.15rem;
+	font-weight: 850;
+	text-align: center;
+}
+
+#prizes img {
+	display: block;
+	width: 2.4rem;
+	height: 2.4rem;
+	margin: 0 auto 0.2rem;
+}
+
+/* Reaches over the edges of its card, so that the whole head can be pressed. */
+summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 2rem;
+	margin: -1.1rem -1.2rem -1.2rem;
+	padding: 1.1rem 1.2rem 1.2rem;
+	border-radius: 18px;
+	font-size: 1.3rem;
+	font-weight: 850;
+	list-style: none;
+	cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+	display: none;
+}
+
+summary::after {
+	content: "";
+	width: 0.6rem;
+	height: 0.6rem;
+	margin: 0 0.4rem;
+	border: solid #7b4a2a;
+	border-width: 0 3px 3px 0;
+	transform: rotate(45deg);
+}
+
+details[open] summary::after {
+	transform: translateY(0.3rem) rotate(225deg);
+}
+
+.button {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 3.4rem;
+	margin: 0.8rem 0 0;
+	padding: 0.65rem 1rem;
+	border: 0;
+	border-bottom: 5px solid #2a5822;
+	border-radius: 14px;
+	background: #3d7a31;
+	color: #fff6e6;
+	font: inherit;
+	font-size: 1.15rem;
+	font-weight: 850;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.button small {
+	display: block;
+	font-size: 0.875rem;
+	font-weight: 650;
+}
+
+:focus-visible {
+	outline: 3px solid #f2a33a;
+	outline-offset: 2px;
+}
+
+#inside {
+	border-color: #e3a548;
+	background: #fdf0d2;
+}
+
+[hidden] {
+	display: none !important;
+}
+		</style>
+	</head>
+	<body>
+		<img id="picture" src="splash.png" alt="Camp in a Box" width="1080" height="1080">
+
+		<section>
+			<h1>Först till dag 100 vinner</h1>
+			<ul id="prizes">
+				<li><img src="medal_1.svg" alt="Första plats">150 kr</li>
+				<li><img src="medal_2.svg" alt="Andra plats">50 kr</li>
+				<li><img src="medal_3.svg" alt="Tredje plats">25 kr</li>
+			</ul>
+			<p>Bygg ett läger i skogen, dag för dag. På natten kommer djuren, och elden får inte slockna. 10 testare spelar samma läger. Det är gratis att vara med.</p>
+			<p>Du behöver ett <strong>testarnummer</strong>. Det får du av den som bjöd in dig.</p>
+			<p id="computer" hidden><strong>Öppna den här sidan på din telefon.</strong></p>
+		</section>
+
+		<section id="inside" hidden>
+			<h2>Öppna sidan i <span id="browser">Safari</span></h2>
+			<p>Du är inne i en annan app, och härifrån går det inte att installera spelet. Välj att öppna sidan i webbläsaren, eller kopiera länken och klistra in den där.</p>
+			<button class="button" type="button" id="copy">Kopiera länken</button>
+		</section>
+
+		<details open id="android">
+			<summary>Android</summary>
+			<a class="button" href="CampInABox-0.10.0.apk" download>Hämta spelet<small>68 MB, Android 7 eller senare</small></a>
+			<ol>
+				<li>Öppna filen när den är hämtad. Varnar webbläsaren för filen väljer du att hämta den ändå.</li>
+				<li>Frågar telefonen om okända appar: tryck på <strong>Inställningar</strong>, slå på <strong>Tillåt från den här källan</strong> och gå tillbaka.</li>
+				<li>Tryck på <strong>Installera</strong>.</li>
+				<li>Varnar Google Play Protect: tryck på <strong>Mer information</strong> och sedan <strong>Installera ändå</strong>. Varningen kommer för att spelet inte finns på Google Play ännu. Spelet ber inte om några behörigheter och skickar ingenting från telefonen.</li>
+			</ol>
+			<p>Säger en <strong>Samsung</strong> att appen är blockerad? Gå till Inställningar, <strong>Säkerhet och sekretess</strong> och <strong>Automatisk blockerare</strong>. Stäng av den, installera spelet och slå på den igen.</p>
+		</details>
+
+		<details open id="iphone">
+			<summary>iPhone</summary>
+			<a class="button" href="spel/">Öppna spelet<small>25 MB, iOS 16.4 eller senare</small></a>
+			<ol>
+				<li>Gör det i <strong>Safari</strong>, och inte i privat surfning.</li>
+				<li>Tryck på <strong>Dela</strong>, fyrkanten med en pil. Syns den inte trycker du först på <strong>⋯</strong>.</li>
+				<li>Välj <strong>Lägg till på hemskärmen</strong>.</li>
+				<li>Öppna <strong>Camp in a Box</strong> från hemskärmen, och spela alltid därifrån. Där sparas ditt läger, och där fungerar spelet utan internet.</li>
+			</ol>
+			<p>Hörs inget ljud? Kolla att telefonen inte står på ljudlöst.</p>
+		</details>
+
+		<section>
+			<h2>Börja tävla</h2>
+			<ol>
+				<li>Välj <strong>Gå med i tävlingen</strong> på startskärmen.</li>
+				<li>Tryck på ditt nummer, och sedan på <strong>Börja tävla</strong>.</li>
+			</ol>
+		</section>
+
+		<section>
+			<h2>Regler</h2>
+			<ul>
+				<li>Alla börjar på dag 1, i samma läger och med samma djur varje natt.</li>
+				<li>Först till dag 100 vinner. Skicka resultatet genast: <strong>först skickat är först</strong>.</li>
+				<li>En förlorad natt får du försöka igen. Dagen väntar på dig, och då kommer färre djur.</li>
+				<li>Spela när du vill och så länge du vill. Spelet sparas hela tiden.</li>
+				<li>Du får börja om, men då börjar du på dag 1.</li>
+				<li>Apple och Google har ingen del i tävlingen.</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2>När du når dag 100</h2>
+			<ol>
+				<li>En vinstskärm visas. Tryck på <strong>Kopiera resultatet</strong>.</li>
+				<li>Klistra in det i ett meddelande till den som bjöd in dig, och skicka det <strong>direkt</strong>. En skärmbild räcker också.</li>
+			</ol>
+			<p>Koden i meddelandet visar att siffrorna är äkta. Stängde du skärmen? Välj <strong>Visa resultatet</strong> på startskärmen.</p>
+		</section>
+
+		<section>
+			<h2>Berätta vad du märker</h2>
+			<p>Tävlingen är också ett test. Det du skriver gör spelet bättre:</p>
+			<ul>
+				<li>Vilken telefon har du, och vilken dag var du på?</li>
+				<li>Hackade spelet, blev telefonen varm eller drog det mycket batteri?</li>
+				<li>Var något svårt att förstå, att läsa eller att träffa med fingret?</li>
+				<li>Var det för lätt, för svårt eller långtråkigt någonstans? På vilken dag?</li>
+				<li>Såg något konstigt ut? Skicka en skärmbild.</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2>Bra att veta</h2>
+			<ul>
+				<li>Första starten tar längre tid än de andra.</li>
+				<li>Lägret finns bara i din telefon. Det försvinner om du tar bort spelet eller rensar webbläsarens data.</li>
+				<li>Kommer det en ny version på Android: installera den ovanpå den gamla, och ta inte bort den gamla först. På iPhone kommer nya versioner av sig själva.</li>
+				<li>Blir en natt lång? Tryck på <strong>2×</strong>, eller på pilen uppe till höger i panelen för att hoppa till gryningen. Resultatet blir detsamma.</li>
+				<li>Tips: alla äter 1 mat varje gryning. En ny gubbe kommer när det finns en ledig säng och 3 mat blir över.</li>
+			</ul>
+		</section>
+
+		<script>
+// The part for the visitor's own phone comes first and open. Pages that open inside another app, such as a chat, can
+// neither install an app nor put one on the home screen.
+(function () {
+	const find = (id) => document.getElementById(id);
+	const agent = navigator.userAgent;
+	const apple = /iPhone|iPad|iPod/.test(agent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	const android = /Android/.test(agent);
+	find('computer').hidden = apple || android;
+	if (apple) {
+		find('android').before(find('iphone'));
+		find('android').open = false;
+	} else if (android) {
+		find('iphone').open = false;
+	}
+	const chat = /FBAN|FBAV|Instagram|Snapchat|Messenger|; wv\)/.test(agent);
+	if (chat || (apple && !/Safari\//.test(agent))) {
+		find('browser').textContent = apple ? 'Safari' : 'Chrome';
+		find('inside').hidden = false;
+	}
+	find('copy').addEventListener('click', () => {
+		navigator.clipboard.writeText(location.href).then(() => {
+			find('copy').textContent = 'Kopierad';
+		}, () => prompt('Kopiera länken:', location.href));
+	});
+}());
+		</script>
+	</body>
+</html>

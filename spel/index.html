@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+		<meta name="theme-color" content="#12301f">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<meta name="apple-mobile-web-app-title" content="Camp in a Box">
+		<meta name="robots" content="noindex">
+		<title>Camp in a Box</title>
+		<!-- The page that the web version of the game lives in (docs/ecosystem/iphone.md). It shows the same picture as the
+			game while it loads, tells people with an iPhone how to get the game onto their home screen, and does what a page
+			can do and the engine cannot: the notch, sound after a touch, a screen that stays awake, a phone that is laid down,
+			and playing offline. -->
+		<style>
+html, body {
+	margin: 0;
+	padding: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	background: #12301f;
+	color: #fff6e6;
+	font: 650 16px/1.45 ui-rounded, "Nunito", system-ui, sans-serif;
+}
+
+#canvas {
+	display: block;
+	touch-action: none;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#insets {
+	position: fixed;
+	visibility: hidden;
+	pointer-events: none;
+	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+#status {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	background: #12301f url("index.png") center / contain no-repeat;
+	transition: opacity 0.35s;
+}
+
+#status.done {
+	opacity: 0;
+}
+
+/* A card covers the letters of the picture, so the fire stands on the card instead, as large as there is room for. */
+#status.asking {
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	background-image: none;
+}
+
+#fire {
+	flex: 0 1 min(65vw, 17rem);
+	min-height: 0;
+	align-self: stretch;
+	background: url("index.png") center top / auto 154% no-repeat;
+}
+
+#loading, #card {
+	box-sizing: border-box;
+	width: min(100%, 26rem);
+	margin: 0 1rem calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+}
+
+#loading {
+	text-align: center;
+	margin-bottom: 14vh;
+}
+
+#track {
+	position: relative;
+	height: 10px;
+	margin: 0 12%;
+	border: 2px solid #4c7056;
+	border-radius: 8px;
+	background: #13261b;
+	overflow: hidden;
+}
+
+/* Only what the graphics card can move alone moves on while the page is busy starting the game: where a thing is and how
+	much of it is seen. */
+#bar {
+	height: 100%;
+	border-radius: 6px;
+	background: #f2a33a;
+	transform: translateX(-100%);
+	transition: transform 0.3s;
+}
+
+#shine {
+	position: absolute;
+	inset: 0 70% 0 0;
+	background: linear-gradient(90deg, transparent, rgba(255, 246, 230, 0.6), transparent);
+	animation: shine 1.8s linear infinite;
+	will-change: transform;
+}
+
+#words, #patience {
+	margin: 0.6rem 0 0;
+}
+
+#patience {
+	margin-top: 0.1rem;
+	opacity: 0;
+	animation: appear 0.6s 6s forwards;
+}
+
+@keyframes shine {
+	from { transform: translateX(-110%); }
+	to { transform: translateX(350%); }
+}
+
+@keyframes appear {
+	to { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#shine {
+		display: none;
+	}
+}
+
+#card {
+	flex: none;
+	width: min(100% - 2rem, 24rem);
+	padding: 1.1rem 1.2rem 1.2rem;
+	border: 2px solid #e3cfa6;
+	border-radius: 20px;
+	background: #f8f0de;
+	color: #3a2a1c;
+}
+
+#card h1 {
+	margin: 0 0 0.4rem;
+	font-size: 1.35rem;
+	font-weight: 850;
+}
+
+#card p, #card ol {
+	margin: 0 0 0.8rem;
+}
+
+#card ol {
+	padding-left: 1.4rem;
+}
+
+#card li {
+	margin: 0.25rem 0;
+}
+
+#card button {
+	width: 100%;
+	min-height: 52px;
+	border: 0;
+	border-bottom: 5px solid #55311b;
+	border-radius: 14px;
+	background: #7b4a2a;
+	color: #fff6e6;
+	font: inherit;
+	font-weight: 800;
+}
+
+/* The game is made for a phone that is held upright. The apps are locked that way, but an iPhone turns a page along when
+	it is laid down, and then everything would be too small for a thumb. A tablet has room enough. */
+#lying {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.9rem;
+	padding: 1rem calc(env(safe-area-inset-right, 0px) + 1rem) 1rem calc(env(safe-area-inset-left, 0px) + 1rem);
+	background: #12301f;
+	text-align: center;
+	touch-action: none;
+}
+
+#lying svg {
+	width: 76px;
+	height: 76px;
+	animation: upright 2.4s ease-in-out infinite;
+}
+
+#lying p {
+	margin: 0;
+	max-width: 24rem;
+}
+
+#lying p:first-of-type {
+	font-size: 1.35rem;
+	font-weight: 850;
+}
+
+@keyframes upright {
+	0%, 25% { transform: rotate(90deg); }
+	60%, 100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#lying svg {
+		animation: none;
+	}
+}
+
+[hidden] {
+	display: none !important;
+}
+		</style>
+		<script>
+// Phones let a page play sound only after a touch has ended, and stop it when they like: a call, the lock button, another
+// app. So every touch that ends wakes the sound, and the screen stays awake through a long night. A page that is put aside
+// is silent, and tells the game (ui/web_page.gd), which lets the night stand still. The game tells the page how far it
+// has come with getting ready, from 0 to 1, and the page covers it until then.
+window.camp = {
+	sounds: [],
+	lock: null,
+	aside: null,
+	ready() {},
+	insets() {
+		const room = getComputedStyle(document.getElementById('insets'));
+		const sides = [room.paddingLeft, room.paddingTop, room.paddingRight, room.paddingBottom];
+		return sides.map((side) => (parseFloat(side) || 0) * (window.devicePixelRatio || 1)).join(',');
+	},
+	wake() {
+		if (document.hidden) {
+			return;
+		}
+		camp.sounds.filter((sound) => sound.state !== 'running' && sound.state !== 'closed').forEach((sound) => sound.resume().catch(() => {}));
+		if (navigator.wakeLock && !camp.lock) {
+			camp.lock = 'asked';
+			navigator.wakeLock.request('screen').then((lock) => {
+				camp.lock = lock;
+				lock.addEventListener('release', () => {
+					camp.lock = null;
+				});
+			}).catch(() => {
+				camp.lock = null;
+			});
+		}
+	},
+	turned() {
+		if (document.hidden) {
+			camp.sounds.filter((sound) => sound.state === 'running').forEach((sound) => sound.suspend().catch(() => {}));
+			if (camp.aside) {
+				camp.aside();
+			}
+		} else {
+			camp.wake();
+		}
+	},
+};
+for (const name of ['AudioContext', 'webkitAudioContext']) {
+	const Original = window[name];
+	if (Original) {
+		window[name] = class extends Original {
+			constructor(...given) {
+				super(...given);
+				camp.sounds.push(this);
+			}
+		};
+	}
+}
+for (const event of ['touchend', 'pointerup', 'click', 'keydown']) {
+	window.addEventListener(event, camp.wake, true);
+}
+document.addEventListener('visibilitychange', camp.turned);
+		</script>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+	</head>
+	<body>
+		<canvas id="canvas"></canvas>
+		<div id="insets"></div>
+		<div id="status">
+			<div id="loading" hidden>
+				<div id="track"><div id="bar"></div><div id="shine"></div></div>
+				<p id="words"></p>
+				<p id="patience"></p>
+			</div>
+			<div id="fire" hidden></div>
+			<div id="card" hidden>
+				<h1></h1>
+				<p></p>
+				<ol></ol>
+				<button type="button"></button>
+			</div>
+		</div>
+
+		<div id="lying" hidden>
+			<svg viewBox="0 0 76 76" aria-hidden="true">
+				<rect x="20" y="5" width="36" height="66" rx="8" fill="#3d2718" stroke="#f2a33a" stroke-width="4"/>
+				<rect x="26" y="14" width="24" height="44" rx="2" fill="#4f8a3c"/>
+				<path d="M38 24l9 14h-5l6 10H28l6-10h-5z" fill="#23462f"/>
+				<circle cx="38" cy="64.5" r="2.2" fill="#f2a33a"/>
+			</svg>
+			<p></p>
+			<p></p>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const TEXTS = {
+	en: {
+		loading: 'Loading {percent} %',
+		starting: 'Getting the camp ready …',
+		patience: 'This can take a little while.',
+		title: 'Put the game on your home screen',
+		why: 'Then it fills the whole screen, works without internet, and your iPhone keeps your camp.',
+		steps: ['Tap Share, the square with an arrow. If you do not see it, tap ⋯ first.', 'Choose “Add to Home Screen”.',
+			'Open Camp in a Box from the home screen.'],
+		anyway: 'Play here in the browser',
+		failed: 'The game could not start',
+		help: 'Close the page and open it again. If that does not help, send this text to the person who gave you the game:',
+		again: 'Try again',
+		stopped: 'The phone needed the memory',
+		saved: 'Your camp is saved. Tap the button to go on.',
+		go_on: 'Go on',
+		lying: 'Turn your phone upright',
+		waiting: 'Then you see the whole camp. It waits for you.',
+	},
+	sv: {
+		loading: 'Laddar {percent} %',
+		starting: 'Gör i ordning lägret …',
+		patience: 'Det kan ta en liten stund.',
+		title: 'Lägg spelet på hemskärmen',
+		why: 'Då fyller det hela skärmen, fungerar utan internet, och din iPhone sparar ditt läger.',
+		steps: ['Tryck på Dela, fyrkanten med en pil. Syns den inte trycker du först på ⋯.', 'Välj ”Lägg till på hemskärmen”.',
+			'Öppna Camp in a Box från hemskärmen.'],
+		anyway: 'Spela här i webbläsaren',
+		failed: 'Spelet kunde inte starta',
+		help: 'Stäng sidan och öppna den igen. Hjälper det inte skickar du den här texten till den som gav dig spelet:',
+		again: 'Försök igen',
+		stopped: 'Telefonen behövde minnet',
+		saved: 'Ditt läger är sparat. Tryck på knappen för att fortsätta.',
+		go_on: 'Fortsätt',
+		lying: 'Håll telefonen upprätt',
+		waiting: 'Då ser du hela lägret. Det väntar på dig.',
+	},
+};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15579412,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_THREADS_ENABLED = false;
+const language = (navigator.language || 'en').toLowerCase().startsWith('sv') ? 'sv' : 'en';
+const texts = TEXTS[language];
+document.documentElement.lang = language;
+
+(function () {
+	const find = (id) => document.getElementById(id);
+	const status = find('status');
+	const card = find('card');
+	const bar = find('bar');
+	const words = find('words');
+	// The part of the bar that the files take; the game fills the rest while it gets ready.
+	const FILES = 0.6;
+
+	// Nobody sees the camp while the phone lies down, so the night stands still then, as when the page is put aside.
+	const lying = window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+	function laid() {
+		find('lying').hidden = !lying.matches;
+		if (lying.matches && camp.aside) {
+			camp.aside();
+		}
+	}
+	const [turn, wait] = find('lying').querySelectorAll('p');
+	turn.textContent = texts.lying;
+	wait.textContent = texts.waiting;
+	lying.addEventListener('change', laid);
+	laid();
+
+	function fill(share) {
+		bar.style.transform = `translateX(${Math.min(share, 1) * 100 - 100}%)`;
+	}
+
+	function show(title, text, steps, button, pressed) {
+		find('loading').hidden = true;
+		card.querySelector('h1').textContent = title;
+		card.querySelector('p').textContent = text;
+		card.querySelector('ol').hidden = steps.length === 0;
+		card.querySelector('ol').replaceChildren(...steps.map((step) => {
+			const line = document.createElement('li');
+			line.textContent = step;
+			return line;
+		}));
+		card.querySelector('button').textContent = button;
+		card.querySelector('button').onclick = pressed;
+		card.hidden = false;
+		find('fire').hidden = false;
+		status.classList.add('asking');
+		status.classList.remove('done');
+		document.body.append(status);
+	}
+
+	function fail(error) {
+		console.error(error);
+		const reason = error instanceof Error ? error.message : String(error || '?');
+		show(texts.failed, `${texts.help} ${reason}`, [], texts.again, () => window.location.reload());
+	}
+
+	// The first visit gets the game before there is anything to keep it. Asking for the files once more puts them where
+	// they are found without internet.
+	async function keep() {
+		if (!('serviceWorker' in navigator)) {
+			return;
+		}
+		const worker = (await navigator.serviceWorker.ready).active;
+		if (!navigator.serviceWorker.controller) {
+			const taken = new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
+			worker.postMessage('claim');
+			await taken;
+		}
+		const name = GODOT_CONFIG['executable'];
+		for (const file of [`${name}.wasm`, `${name}.pck`]) {
+			if (!await caches.match(file)) {
+				await fetch(file);
+			}
+		}
+	}
+
+	function start() {
+		card.hidden = true;
+		find('fire').hidden = true;
+		status.classList.remove('asking');
+		find('loading').hidden = false;
+		find('patience').textContent = texts.patience;
+		words.textContent = texts.starting;
+		const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+		if (missing.length !== 0) {
+			fail(missing.join(', '));
+			return;
+		}
+		find('canvas').addEventListener('webglcontextlost', () => {
+			show(texts.stopped, texts.saved, [], texts.go_on, () => window.location.reload());
+		});
+		const engine = new Engine(GODOT_CONFIG);
+		let begun = false;
+		engine.startGame({
+			onProgress(current, total) {
+				if (begun) {
+					return;
+				}
+				const share = total > 0 ? Math.min(current / total, 1) : 0;
+				fill(share * FILES);
+				words.textContent = share < 1 ? texts.loading.replace('{percent}', Math.floor(share * 100)) : texts.starting;
+			},
+		}).then(() => {
+			keep().catch((error) => console.warn('not kept for playing offline:', error));
+		}, fail);
+		camp.ready = (share) => {
+			begun = true;
+			fill(FILES + share * (1 - FILES));
+			if (share >= 1) {
+				status.classList.add('done');
+				setTimeout(() => status.remove(), 400);
+			}
+		};
+	}
+
+	const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	const installed = navigator.standalone === true || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+	if (apple && !installed) {
+		show(texts.title, texts.why, texts.steps, texts.anyway, start);
+	} else {
+		start();
+	}
+}());
+		</script>
+	</body>
+</html>
+
