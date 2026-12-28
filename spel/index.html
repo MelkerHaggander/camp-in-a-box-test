@@ -421,15 +421,16 @@ document.documentElement.lang = language;
 	}
 
 	// The first visit gets the game before there is anything to keep it. Asking for the files once more puts them where
-	// they are found without internet.
+	// they are found without internet. After that, every start and every return to the game asks for a newer version. It is
+	// fetched while this one is played, and used at the next start (tools/camplib/testers.py).
 	async function keep() {
 		if (!('serviceWorker' in navigator)) {
 			return;
 		}
-		const worker = (await navigator.serviceWorker.ready).active;
+		const kept = await navigator.serviceWorker.ready;
 		if (!navigator.serviceWorker.controller) {
 			const taken = new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
-			worker.postMessage('claim');
+			kept.active.postMessage('claim');
 			await taken;
 		}
 		const name = GODOT_CONFIG['executable'];
@@ -438,6 +439,13 @@ document.documentElement.lang = language;
 				await fetch(file);
 			}
 		}
+		const renew = () => {
+			if (!document.hidden) {
+				kept.update().catch(() => {});
+			}
+		};
+		document.addEventListener('visibilitychange', renew);
+		renew();
 	}
 
 	function start() {
