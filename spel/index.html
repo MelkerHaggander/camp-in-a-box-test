@@ -233,9 +233,12 @@ html, body {
 // Phones let a page play sound only after a touch has ended, and stop it when they like: a call, the lock button, another
 // app. So every touch that ends wakes the sound, and the screen stays awake through a long night. A page that is put aside
 // is silent, and tells the game (ui/web_page.gd), which lets the night stand still. The game tells the page how far it
-// has come with getting ready, from 0 to 1, and the page covers it until then.
+// has come with getting ready, from 0 to 1, and the page covers it until then. The game mixes its sound a tenth of a
+// second ahead, so that the music never crackles, but a finger wants its answer now: the page learns those sounds from
+// the game (audio/sfx.gd) and plays them itself.
 window.camp = {
 	sounds: [],
+	answers: {},
 	lock: null,
 	aside: null,
 	ready() {},
@@ -260,6 +263,39 @@ window.camp = {
 				camp.lock = null;
 			});
 		}
+	},
+	learn(name, frames, rate) {
+		if (!camp.sounds.length) {
+			return;
+		}
+		// Left and right in turns, four bytes each. The answers are the same in both ears.
+		const letters = atob(frames);
+		const bytes = new Uint8Array(letters.length);
+		for (let at = 0; at < letters.length; at++) {
+			bytes[at] = letters.charCodeAt(at);
+		}
+		const both = new Float32Array(bytes.buffer);
+		const answer = camp.sounds[0].createBuffer(1, both.length / 2, rate);
+		const one = answer.getChannelData(0);
+		for (let at = 0; at < one.length; at++) {
+			one[at] = both[2 * at];
+		}
+		camp.answers[name] = answer;
+	},
+	hear(name, level, pitch) {
+		const sound = camp.sounds.find((sound) => sound.state === 'running');
+		if (!sound || !camp.answers[name]) {
+			return false;
+		}
+		const voice = sound.createBufferSource();
+		const volume = sound.createGain();
+		voice.buffer = camp.answers[name];
+		voice.playbackRate.value = pitch;
+		volume.gain.value = level;
+		voice.connect(volume);
+		volume.connect(sound.destination);
+		voice.start();
+		return true;
 	},
 	turned() {
 		if (document.hidden) {
@@ -287,6 +323,19 @@ for (const event of ['touchend', 'pointerup', 'click', 'keydown']) {
 	window.addEventListener(event, camp.wake, true);
 }
 document.addEventListener('visibilitychange', camp.turned);
+// The browser tells of every movement of a finger twice, as a touch and as a pointer. The engine hears both and takes
+// the pointer for a mouse, so that everything would move twice as far as the finger.
+let touching = false;
+for (const event of ['touchstart', 'touchend', 'touchcancel']) {
+	window.addEventListener(event, (told) => {
+		touching = told.touches.length > 0;
+	}, true);
+}
+window.addEventListener('pointermove', (told) => {
+	if (touching || told.pointerType === 'touch') {
+		told.stopImmediatePropagation();
+	}
+}, true);
 		</script>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -362,7 +411,7 @@ const TEXTS = {
 		waiting: 'Då ser du hela lägret. Det väntar på dig.',
 	},
 };
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15579412,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15744768,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const language = (navigator.language || 'en').toLowerCase().startsWith('sv') ? 'sv' : 'en';
 const texts = TEXTS[language];
